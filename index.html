@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Super Match Prediction</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap');
+  /* Reset & base */
+  * {
+    box-sizing: border-box;
+  }
+  body, html {
+    margin: 0; padding: 0; height: 100%;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    font-family: 'Orbitron', sans-serif;
+    color: #00ffea;
+    overflow: hidden;
+    perspective: 1200px;
+  }
+  #container {
+    width: 100vw; height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    perspective-origin: center center;
+  }
+  #card {
+    background: linear-gradient(145deg, #02111f, #0a2a3d);
+    border-radius: 25px;
+    box-shadow:
+      0 0 20px #00ffe7,
+      inset 0 0 30px #00ffe7;
+    width: 420px;
+    max-width: 90vw;
+    padding: 40px 30px 50px 30px;
+    color: #00ffe7;
+    text-align: center;
+    transform-style: preserve-3d;
+    transition: transform 0.3s ease;
+    user-select: none;
+  }
+  h1 {
+    font-size: 2.8rem;
+    margin-bottom: 0.3em;
+    text-shadow:
+      0 0 8px #00ffe7,
+      0 0 20px #00ffe7;
+  }
+  label {
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.8em;
+    color: #00ffeaaa;
+  }
+  input[type=number] {
+    width: 100%;
+    padding: 15px 20px;
+    font-size: 1.3rem;
+    border-radius: 15px;
+    border: none;
+    outline: none;
+    background: #022a44;
+    color: #00ffe7;
+    box-shadow:
+      inset 0 0 10px #00ffe7aa;
+    transition: box-shadow 0.3s ease;
+  }
+  input[type=number]:focus {
+    box-shadow:
+      0 0 15px #00ffe7,
+      inset 0 0 20px #00ffe7;
+  }
+  button {
+    margin-top: 25px;
+    width: 100%;
+    padding: 18px 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #02111f;
+    background: linear-gradient(90deg, #00ffe7, #00a3a3);
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    box-shadow:
+      0 0 15px #00ffe7,
+      0 0 40px #00ffe7;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+  button:hover {
+    background: linear-gradient(90deg, #00a3a3, #00ffe7);
+    box-shadow:
+      0 0 25px #00ffe7,
+      0 0 60px #00ffe7;
+  }
+  #result {
+    margin-top: 35px;
+    font-size: 1.5rem;
+    min-height: 3.5em;
+    line-height: 1.3;
+    color: #00ffea;
+    text-shadow:
+      0 0 10px #00ffe7,
+      0 0 25px #00ffe7;
+  }
+  /* 3D tilt effect container */
+  #container:hover #card {
+    transform: rotateX(var(--rotateX)) rotateY(var(--rotateY));
+  }
+  /* Glowing animated background circles */
+  #bg-circles {
+    position: fixed;
+    top: 50%; left: 50%;
+    width: 120vw; height: 120vh;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    z-index: 0;
+  }
+  .circle {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.15;
+    animation: pulse 6s ease-in-out infinite alternate;
+  }
+  .circle1 {
+    width: 300px; height: 300px;
+    background: #00ffe7;
+    top: 20%; left: 15%;
+    animation-delay: 0s;
+  }
+  .circle2 {
+    width: 400px; height: 400px;
+    background: #00a3a3;
+    top: 70%; left: 75%;
+    animation-delay: 2s;
+  }
+  .circle3 {
+    width: 250px; height: 250px;
+    background: #00ffe7;
+    top: 50%; left: 50%;
+    animation-delay: 4s;
+  }
+  @keyframes pulse {
+    0% {opacity: 0.15; transform: scale(1);}
+    100% {opacity: 0.3; transform: scale(1.15);}
+  }
+  /* Footer */
+  footer {
+    position: fixed;
+    bottom: 10px;
+    width: 100%;
+    text-align: center;
+    font-size: 0.9rem;
+    color: #00ffea88;
+    font-family: 'Orbitron', sans-serif;
+    user-select: none;
+  }
+</style>
+</head>
+<body>
+<div id="bg-circles">
+  <div class="circle circle1"></div>
+  <div class="circle circle2"></div>
+  <div class="circle circle3"></div>
+</div>
+<div id="container">
+  <div id="card" aria-label="Super Match Prediction Card" role="main">
+    <h1>Super Match Prediction</h1>
+    <label for="matchId">Enter Match ID</label>
+    <input type="number" id="matchId" min="1" placeholder="e.g. 12345" aria-describedby="result" />
+    <button id="predictBtn" aria-live="polite" aria-atomic="true">Predict</button>
+    <div id="result" role="region" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</div>
+<footer>© 2024 Super Prediction System</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  // Prediction list (same as Python)
+  const predictions = [
+    "Team 1 scores anytime",
+    "Over 3.5 goals",
+    "Team 2 scores last",
+    "Red card",
+    "Team 1 or Team 2",
+    "Under 1.5 goals",
+    "Goal before 30th minute",
+    "Weaker team may lose by 1 goal and bet still valid",
+    "Team 1 wins + most goals",
+    "First half under 1.5 goals",
+    "Draw or over number of goals",
+    "Team 2 wins + least goals",
+    "Odd number of goals",
+    "Team 2 or Draw",
+    "Team 1 wins first half / Team 2 wins final",
+    "Both teams to score",
+    "Under 0.5 goals",
+    "Team 1 scores first half + over 0.5 goals",
+    "First goal within first 15 minutes",
+    "Advanced prediction for Team 1",
+    "Goals in both halves",
+    "Over 8.5 corners",
+    "Team 2 scores anytime",
+    "Team scores in both halves",
+    "Second half under 1.5 goals",
+    "Draw at the end",
+    "Team 1 first corner",
+    "Team 2 first corner",
+    "First goal within first 30 minutes",
+    "Team 1 scores first",
+    "Exactly over 4 goals",
+    "Team 1 does not score",
+    "Team 2 does not score",
+    "Team 1 or Draw",
+    "Team 1 wins + least goals",
+    "Team 1 wins first half",
+    "Team 2 scores first half",
+    "Over 0.5 goals",
+    "Favorite team must win by 2+ goals",
+    "One team does not score",
+    "Both teams score in both halves",
+    "Team 1 wins + most goals",
+    "Special result combinations (Mix)",
+    "Advanced prediction for Team 2",
+    "Team 2 wins first half",
+    "Between 0 and 1 goal",
+    "4 or more goals",
+    "Team 1 wins + least goals",
+    "Team 2 wins + most goals",
+    "Even number of goals",
+    "Team 1 scores in both halves",
+    "Team 1 does not score",
+    "Team 2 first corner",
+    "Team 1 wins + most goals",
+    "Team 1 scores anytime",
+    "Draw or Team 2",
+    "Team 1 scores anytime",
+    "Team 1 scores anytime",
+    "Team 2 scores anytime"
+  ];
+
+  // Math helpers
+  const log = Math.log;
+  const sqrt = Math.sqrt;
+  const sin = Math.sin;
+  const cos = Math.cos;
+  const abs = Math.abs;
+  const PI = Math.PI;
+  const max = Math.max;
+
+  // Nearest prime factor function (descending)
+  function nearestPrime(n) {
+    function isPrime(x) {
+      if (x < 2) return false;
+      for (let i = 2; i <= sqrt(x); i++) {
+        if (x % i === 0) return false;
+      }
+      return true;
+    }
+    for (let candidate = n; candidate > 1; candidate--) {
+      if (isPrime(candidate)) return candidate;
+    }
+    return 2;
+  }
+
+  // Matrix eigenvalue calculation for 2x2 matrix
+  // M = [[a,b],[c,d]]
+  // eigenvalues = roots of x^2 - (a+d)x + (ad - bc) = 0
+  function eigenvalues2x2(M) {
+    const a = M[0][0], b = M[0][1], c = M[1][0], d = M[1][1];
+    const trace = a + d;
+    const det = a * d - b * c;
+    const discriminant = trace * trace - 4 * det;
+    if (discriminant < 0) {
+      // complex eigenvalues
+      const real = trace / 2;
+      const imag = Math.sqrt(-discriminant) / 2;
+      return [Math.sqrt(real*real + imag*imag), Math.sqrt(real*real + imag*imag)];
+    } else {
+      const root = Math.sqrt(discriminant);
+      const eig1 = (trace + root) / 2;
+      const eig2 = (trace - root) / 2;
+      return [abs(eig1), abs(eig2)];
+    }
+  }
+
+  // Main prediction function
+  function superPrediction(matchId) {
+    if (matchId < 1) return "Match ID must be a positive integer.";
+
+    // Step 1: Base transformation
+    const base = (Math.pow(matchId, 1.732) + log(matchId + 7) * 13) / PI;
+
+    // Step 2: Chaotic function (Logistic map style)
+    const sinBaseMod = sin(base) % 1;
+    const chaotic = 3.99 * sinBaseMod * (1 - sinBaseMod);
+
+    // Step 3: Nearest prime factor
+    const primeFactor = nearestPrime(matchId);
+
+    // Step 4: Eigenvalues from custom matrix
+    const M = [
+      [matchId % 7, base % 5],
+      [primeFactor % 11, (matchId + base) % 13]
+    ];
+    const eigvals = eigenvalues2x2(M);
+    const strength = max(...eigvals);
+
+    // Step 5: Fractal iteration (Mandelbrot style)
+    const c = { re: sin(base), im: cos(base) };
+    let z = { re: 0, im: 0 };
+    let fractIter = 0;
+    for (let i = 0; i < 50; i++) {
+      // z = z*z + c
+      const reNew = z.re * z.re - z.im * z.im + c.re;
+      const imNew = 2 * z.re * z.im + c.im;
+      z = { re: reNew, im: imNew };
+      if (Math.sqrt(z.re * z.re + z.im * z.im) > 2) break;
+      fractIter++;
+    }
+
+    // Step 6: Final score combination
+    const score = chaotic * 100 + strength * 10 + fractIter * 3;
+    const index = Math.floor(abs(score)) % predictions.length;
+
+    return predictions[index];
+  }
+
+  // UI logic
+  const input = document.getElementById('matchId');
+  const btn = document.getElementById('predictBtn');
+  const result = document.getElementById('result');
+  const card = document.getElementById('card');
+  const container = document.getElementById('container');
+
+  btn.addEventListener('click', () => {
+    const val = parseInt(input.value, 10);
+    if (isNaN(val) || val < 1) {
+      result.textContent = "Please enter a valid positive numeric Match ID!";
+      return;
+    }
+    result.textContent = "Calculating prediction...";
+    setTimeout(() => {
+      const prediction = superPrediction(val);
+      result.textContent = prediction;
+    }, 150);
+  });
+
+  // 3D tilt effect on mouse move
+  container.addEventListener('mousemove', e => {
+    const rect = container.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    const rotateX = (-y / rect.height) * 15; // max 15deg
+    const rotateY = (x / rect.width) * 15;
+    card.style.setProperty('--rotateX', rotateX + 'deg');
+    card.style.setProperty('--rotateY', rotateY + 'deg');
+  });
+  container.addEventListener('mouseleave', () => {
+    card.style.setProperty('--rotateX', '0deg');
+    card.style.setProperty('--rotateY', '0deg');
+  });
+
+  // Accessibility: Enter key triggers prediction
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') btn.click();
+  });
+})();
+</script>
+</body>
+</html>
